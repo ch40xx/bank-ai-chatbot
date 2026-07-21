@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0 -- /home/ch40xx/Projects/Proj/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/ch40xx/Projects/Proj
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.14.2, langsmith-0.10.7, asyncio-1.4.0, cov-7.1.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 38 items
+
+tests/eval/test_golden_set.py::test_golden_set_intent_extraction FAILED  [  2%]
+tests/eval/test_golden_set.py::test_golden_off_topic_refused 

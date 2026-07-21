@@ -1,0 +1,53 @@
+"""FastAPI HTTP interface for the bank chatbot."""
+
+from __future__ import annotations
+
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel
+
+from graph.pipeline import run_pipeline
+
+app = FastAPI(
+    title="Bank Internal-Knowledge Chatbot",
+    description="Tier-aware, grounded banking Q&A",
+    version="0.1.0",
+)
+
+
+class ChatRequest(BaseModel):
+    query: str
+
+
+class ChatResponse(BaseModel):
+    response: str
+    session_id: str | None = None
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(
+    body: ChatRequest,
+    authorization: str | None = Header(default=None),
+):
+    token = None
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[7:]
+
+    result = run_pipeline(body.query, token=token)
+
+    if result.get("error_status") == 401:
+        raise HTTPException(status_code=401, detail=result.get("final_response"))
+
+    session_id = None
+    auth = result.get("auth")
+    if auth:
+        session_id = auth.session_id
+
+    return ChatResponse(
+        response=result.get("final_response", ""),
+        session_id=session_id,
+    )
