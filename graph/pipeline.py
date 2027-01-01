@@ -146,7 +146,8 @@ def node_generation(state: PipelineState) -> PipelineState:
 
 def node_verification(state: PipelineState) -> PipelineState:
     result = verify_claims(state["draft"], state["context"])
-    return {"verification_result": result}
+    failures = state.get("verification_retry_count", 0) + (not result.all_supported)
+    return {"verification_result": result, "verification_retry_count": failures}
 
 
 def node_output_filter(state: PipelineState) -> PipelineState:
@@ -187,6 +188,9 @@ def _route_after_domain(state: PipelineState) -> str:
 
 
 def _route_after_validation(state: PipelineState) -> str:
+    predicate = state.get("predicate")
+    if predicate and predicate.intent == Intent.OFF_TOPIC:
+        return "refuse_off_topic"
     vr = state.get("validation_result")
     if vr and not vr.valid:
         if should_retry_validation(vr):
@@ -210,9 +214,9 @@ def _route_after_binding(state: PipelineState) -> str:
 
 def _route_after_verification(state: PipelineState) -> str:
     vr = state.get("verification_result")
-    retry_count = state.get("verification_retry_count", 0)
+    failures = state.get("verification_retry_count", 0)
     if vr and not vr.all_supported:
-        if retry_count < settings.verification_retry_cap:
+        if failures <= settings.verification_retry_cap:
             return "generation"
         return "unable_to_verify_response"
     return "output_filter"

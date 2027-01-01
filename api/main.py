@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
+from config.settings import Settings, settings
 from graph.pipeline import run_pipeline
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # The default secret is public, so with it anyone could sign a token for any customer.
+    if settings.jwt_secret == Settings.model_fields["jwt_secret"].default:
+        raise RuntimeError("Set JWT_SECRET in .env to a long random value before starting the API.")
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Bank Internal-Knowledge Chatbot",
     description="Tier-aware, grounded banking Q&A",
     version="0.1.0",
